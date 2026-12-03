@@ -126,7 +126,7 @@ class SetupScreen(sealedActivity: SealedLightActivity) :
                 placeholder = "aHR0cHM6Ly9icmlkZ2Uu…",
                 onClick = {
                     if (!state.claiming) {
-                        navigateTo({ TextEditorScreen(it, "Setup token", state.token) }) { viewModel.setToken(it) }
+                        enterText("Setup token", state.token) { viewModel.setToken(it) }
                     }
                 },
             )
