@@ -39,7 +39,10 @@ import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
 
 /** Pixels one wheel click scrolls. */
 const val WHEEL_STEP_PX = 180f
@@ -189,6 +192,10 @@ fun Note(text: String) {
 /**
  * Text entry on Light's keyboard: the system keyboard where LightOS has one, the SDK's
  * built-in one otherwise. [onText] gets what was submitted; backing out calls nothing.
+ *
+ * The SDK can hand the result over while its own keyboard screen is still on top, where a
+ * navigateTo or goBack would be taken by that screen's closing. So the result is acted on
+ * one turn of the main loop later, once that screen is gone.
  */
 fun SimpleLightScreen<*>.enterText(
     title: String,
@@ -202,7 +209,12 @@ fun SimpleLightScreen<*>.enterText(
     autoCapitalize = false,
     submitLabel = submitLabel,
 ) { result ->
-    if (result is LightTextEditResult.Submitted) onText(result.text)
+    if (result is LightTextEditResult.Submitted) afterKeyboard { onText(result.text) }
+}
+
+/** Runs [block] on the next turn of the main loop. */
+private fun afterKeyboard(block: () -> Unit) {
+    CoroutineScope(Dispatchers.Main).launch { block() }
 }
 
 /** Scans one QR code with the SDK's scanner and returns its raw text. */
